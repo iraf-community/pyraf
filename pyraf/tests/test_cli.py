@@ -543,3 +543,16 @@ def test_real_parameter_str_precision():
     stdout = io.StringIO()
     iraf.print_real(1000000000000000.0, Stdout=stdout)
     assert stdout.getvalue() == "1e+15\n"
+
+
+@pytest.mark.parametrize('args,expected', [
+    (('%h', -0.5), '-0:30:00.0'),
+    (('%12.2h|', -5.5), ' -5:30:00.00|'),
+    (('%h', 5.5), '5:30:00.0'),
+    (('%.1m', -5.5), '-5:30.0'),
+    (('%H', 187.5), '12:30:00.0'),
+])
+def test_printf_sexagesimal(args, expected):
+    stdout = io.StringIO()
+    iraf.printf(*args, StdoutAppend=stdout)
+    assert stdout.getvalue() == expected

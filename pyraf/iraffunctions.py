@@ -1607,9 +1607,9 @@ def clDms(x, digits=1, seconds=1):
     else:
         secform = "%%0%d.%df" % (digits + 3, digits)
     if seconds:
-        return ("%s%2d:%02d:" + secform) % (sign, d, m, s)
+        return ("%s%d:%02d:" + secform) % (sign, d, m, s)
     else:
-        return ("%s%02d:" + secform) % (sign, m, s)
+        return ("%s%d:" + secform) % (sign, m, s)
 
 
 def defpar(paramname):
