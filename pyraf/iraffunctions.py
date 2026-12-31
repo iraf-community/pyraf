@@ -1183,6 +1183,24 @@ def strldx(test, s):
     return _pos2 + 1
 
 
+def clStrPlusInt(s, i):
+    """Implement the CL expression 'string + integer'
+
+    If the string ends with a number, the integer is added to this number
+    and the number of digits is kept ("img009" + 1 is "img010").  Otherwise
+    the integer is appended to the string."""
+    if _anyIndef(s, i):
+        return INDEF
+    m = _re.search(r'[0-9]+$', s)
+    if m is None:
+        return s + str(i)
+    number = int(m.group()) + i
+    if number < 0:
+        raise IrafError("String + integer expression produces "
+                        f"`{s[:m.start()]}{number}'")
+    return s[:m.start()] + str(number).zfill(len(m.group()))
+
+
 def strlwr(s):
     """Return string converted to lower case"""
     if _anyIndef(s):

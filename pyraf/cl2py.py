@@ -1129,7 +1129,12 @@ class TypeCheck(GenericASTTraversal):
             node.requireType = node.exprType
         else:
             # plus -- could mean add or concatenate
-            if node[0].exprType == 'string' or node[2].exprType == 'string':
+            if node[0].exprType == 'string' and node[2].exprType == 'int':
+                # adds the integer to a number at the end of the string
+                node.exprType = 'string'
+                node.requireType = node.exprType
+                node.stringPlusInt = True
+            elif node[0].exprType == 'string' or node[2].exprType == 'string':
                 node.exprType = 'string'
                 node.requireType = node.exprType
                 node[0].requireType = 'string'
@@ -2003,6 +2008,18 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
             self.write(",")
             self.preorder(node[2])
             self.write(")")
+            self.prune()
+        else:
+            self.default(node)
+
+    def n_arith_expr(self, node):
+        if hasattr(node, 'stringPlusInt'):
+            cf = _funcName(node.requireType, node.exprType)
+            self.write((cf or "") + "(iraf.clStrPlusInt(")
+            self.preorder(node[0])
+            self.write(", ")
+            self.preorder(node[2])
+            self.write("))")
             self.prune()
         else:
             self.default(node)

@@ -611,3 +611,14 @@ def test_string_functions_indef_string():
     assert iraf.stridx('D', 'INDEF') == 3
     assert iraf.strlwr('INDEF') == 'indef'
     assert str(iraf.strlen(iraf.INDEF)) == 'INDEF'
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('"img009" + 1', 'img010'), ('"5" + 6', '11'), ('"abc" + 1', 'abc1'),
+    ('"img009" // 1', 'img0091'), ('"a" + "b"', 'ab'), ('"a99" + 1', 'a100'),
+    ('"INDEF" + 1', 'INDEF1'),
+])
+def test_string_plus_integer(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f's1 = {arg}\nprint(s1)', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
