@@ -556,3 +556,27 @@ def test_printf_sexagesimal(args, expected):
     stdout = io.StringIO()
     iraf.printf(*args, StdoutAppend=stdout)
     assert stdout.getvalue() == expected
+
+
+@pytest.mark.parametrize('args,expected', [
+    (('ab%10tcd', ), 'ab       cd'),
+    (('%5t|', ), '    |'),
+    (('a\nb%4t|', ), 'a\nb  |'),
+    (('ab%3wcd', ), 'ab   cd'),
+    (('%w|', 4), '    |'),
+    (('5%%d|', ), '5%d|'),
+    (('%d%% %s', 7, 'x'), '7% x'),
+    (('%*d|', 5, 3), '    3|'),
+    (('%-8d|%5.2f|%s', 3, 1.234, 'x'), '3       | 1.23|x'),
+    (('%r8|%b', 64, True), '100|YES'),
+    (('%5d|%d', 'INDEF', 3), 'INDEF|3'),
+])
+def test_printf(args, expected):
+    stdout = io.StringIO()
+    iraf.printf(*args, StdoutAppend=stdout)
+    assert stdout.getvalue() == expected
+
+
+def test_printf_missing_argument():
+    with pytest.raises(iraf.IrafError):
+        iraf.printf('%d %d', 1, Stdout=1)
