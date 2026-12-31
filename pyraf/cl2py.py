@@ -1110,10 +1110,6 @@ class TypeCheck(GenericASTTraversal):
         assert len(node) == 3
         node.exprType = _arithType(node[0], node[2])
         node.requireType = node.exprType
-        if node[0].exprType=='int' and node[2].exprType=='int' and \
-           node[1].type=='/':
-            # mark this node, we want it to use integer division (truncating)
-            node[1].trunc_int_div = True  # only place we add this attr
 
     def n_concat_expr(self, node):
         assert len(node) == 3
@@ -1317,7 +1313,7 @@ _functionType = {
     "log10": "float",
     "sqrt": "float",
     "frac": "float",
-    "abs": "float",
+    "abs": "unknown",
     "min": "unknown",
     "max": "unknown",
     "fscan": "int",
@@ -1979,10 +1975,7 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
                 self.write(" ")
             elif node.type in _bothSpaceList:
                 self.write(" ")
-                if hasattr(node, 'trunc_int_div'):
-                    self.write('//', requireType, exprType)
-                else:
-                    self.write(repr(node), requireType, exprType)
+                self.write(repr(node), requireType, exprType)
                 self.write(" ")
             else:
                 self.write(repr(node), requireType, exprType)
@@ -1996,12 +1989,14 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
                 self.prune()
 
     def n_term(self, node):
-        if node[1] == '%' or (pyrafglobals._use_ecl and node[1] == '/'):
+        if node[1] in ['/', '%']:
+            # The operand types are often not known here (task parameters,
+            # nint(), max(), ...), so int vs. real is decided at runtime
             if pyrafglobals._use_ecl:
                 kind = {"/": "divide", "%": "modulo"}[node[1]]
                 func = f"taskObj._ecl_safe_{kind}("
             else:
-                func = "iraf.mod("
+                func = {"/": "iraf.clDivide(", "%": "iraf.mod("}[node[1]]
             cf = _funcName(node.requireType, node.exprType)
             if cf:
                 self.write(cf + "(")
@@ -2070,6 +2065,16 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
             # convert +=, -=, etc.
             self.preorder(node[0])
             self.write(" = ")
+            if node[1].attr == "/=":
+                func = ("taskObj._ecl_safe_divide("
+                        if pyrafglobals._use_ecl else "iraf.clDivide(")
+                self.write(func)
+                self.preorder(node[0])
+                self.write(", ")
+                self.preorder(node[2])
+                self.write(")")
+                self.prune()
+                return
             self.preorder(node[0])
             # parentheses are needed because the right side may be an expression
             self.write(" " + node[1].attr[0] + " (")

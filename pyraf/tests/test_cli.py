@@ -574,3 +574,26 @@ def test_negative_modulo(arg, expected, ecl_flag):
         assert stdout.getvalue().strip() == expected
 
 
+@pytest.mark.parametrize('stmt,expected', [
+    ('print (nint(7.2)/2)', '3'),
+    ('print (nint(9.6)/4*4)', '8'),
+    ('x = (nint(7.4)+1)/3; print(x)', '2.0'),
+    ('print (max(7,3)/2)', '3'),
+    ('print (abs(-7)/2)', '3'),
+    ('print (abs(-7.)/2)', '3.5'),
+    ('print (mod(7,4)/2)', '1'),
+    ('s1 = "img" // (nint(9.6)/4); print(s1)', 'img2'),
+    ('print (-7/2)', '-3'),
+    ('print (7/(-2))', '-3'),
+    ('print (-7./2)', '-3.5'),
+    ('i = 10; i /= 3; print(i)', '3'),
+    ('i = -7; i /= 2; print(i)', '-3'),
+])
+@pytest.mark.parametrize('ecl_flag', [False, True])
+def test_integer_division(stmt, expected, ecl_flag):
+    with use_ecl(ecl_flag):
+        stdout = io.StringIO()
+        iraf.clExecute(stmt, StdoutAppend=stdout)
+        assert stdout.getvalue().strip() == expected
+
+

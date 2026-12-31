@@ -1294,6 +1294,16 @@ def mod(a, b):
     return _math.fmod(a, b)
 
 
+def clDivide(a, b):
+    """Return a / b, using truncating division if both are integers"""
+    if INDEF in (a, b):
+        return INDEF
+    if isinstance(a, int) and isinstance(b, int):
+        rv = abs(a) // abs(b)
+        return rv if (a < 0) == (b < 0) else -rv
+    return a / b
+
+
 def nint(x):
     """Return nearest integer of x"""
     if x == INDEF:
