@@ -239,7 +239,7 @@ class _INDEFClass:
     def __long__(self): return _INDEF_int
     def __float__(self): return _INDEF_float
 
-    def __nonzero__(self): return False # need bool return type
+    def __bool__(self): return False # need bool return type
 
     # all operations on INDEF return INDEF
 

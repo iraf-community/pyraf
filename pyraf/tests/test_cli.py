@@ -634,3 +634,14 @@ def test_octal_default(tmpdir):
     assert iraf.octtest(Stdout=1) == ['15']
 
 
+@pytest.mark.parametrize('stmt,expected', [
+    ('x = INDEF; if (x > 0) print("gt")', ''),
+    ('x = INDEF; if (x <= 0) print("le")', ''),
+    ('x = INDEF; if (x == INDEF) print("indef")', 'indef'),
+])
+def test_indef_comparisons(stmt, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(stmt, StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
