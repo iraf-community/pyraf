@@ -7,6 +7,7 @@ import pytest
 from .utils import HAS_IRAF
 
 from .. import iraf
+from .. import irafpar
 from .. import scanf
 from .. import pyrafglobals
 
@@ -551,3 +552,16 @@ def test_scan_struct_special_chars(word):
     iraf.clExecute(f'print("{word} some text") | scan(s1, line)\n'
                    'print(s1); print(line)', StdoutAppend=stdout)
     assert stdout.getvalue() == f'{word}\nsome text\n'
+
+
+@pytest.mark.parametrize('value', [r'a\d+', r'a\\b', 'plain', "it's", 'x, y'])
+def test_par_file_roundtrip(tmpdir, value):
+    """String values must not change when saved to a .par file"""
+    fname = str(tmpdir / 'roundtrip.par')
+    par = irafpar.makeIrafPar(value, datatype='string', name='x', mode='h',
+                              prompt=r'a\b')
+    for i in range(3):
+        irafpar.IrafParList('roundtrip', parlist=[par]).saveParList(fname)
+        par = irafpar.IrafParList('roundtrip', fname).getParObject('x')
+    assert par.value == value
+    assert par.prompt == r'a\b'
