@@ -2224,7 +2224,7 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
         self.prune()
 
     def n_inspect_stmt(self, node):
-        self.write("print(")
+        self.write("iraf.clPrint(")
         if node[0].type == "=":
             # '= expr' version of inspect
             self.preorder(node[1])

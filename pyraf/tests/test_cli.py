@@ -580,3 +580,14 @@ def test_printf(args, expected):
 def test_printf_missing_argument():
     with pytest.raises(iraf.IrafError):
         iraf.printf('%d %d', 1, Stdout=1)
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('1 == 1', 'yes'), ('"a" > "b"', 'no'), ('!yes', 'no'),
+    ('access("nosuchfile")', 'no'), ('deftask("cl")', 'yes'),
+    ('defpar("nosuch.param")', 'no'), ('defpac("clpackage")', 'yes'),
+])
+def test_print_boolean(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})\n= {arg}', StdoutAppend=stdout)
+    assert stdout.getvalue() == f'{expected}\n' * 2

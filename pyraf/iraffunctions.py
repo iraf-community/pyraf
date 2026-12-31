@@ -1617,11 +1617,11 @@ def defpar(paramname):
         return INDEF
     try:
         clParGet(paramname, prompt=0)
-        return 1
+        return True
     except IrafError:
         # treat all errors (including ambiguous task and parameter names)
         # as a missing parameter
-        return 0
+        return False
 
 
 def access(filename):
@@ -1760,10 +1760,10 @@ def imaccess(filename):
     if i >= 0:
         tfilename = filename[:i]
     if '*' in tfilename or '?' in tfilename:
-        return 0
+        return False
     # Edge case not handled below:
     if filename.find('[]') != -1:
-        return 0
+        return False
     # If we get this far, use imheader to test existence.
     # Any error output is taken to mean failure.
     sout = _io.StringIO()
@@ -1781,16 +1781,16 @@ def imaccess(filename):
         # IRAF error strings
         if ((errstr.find('must specify which fits extension') >= 0) or
             (errstr.find('ambiguous')) >= 0):
-            return 1
+            return True
         else:
-            return 0
+            return False
     elif outstr:
         # If the filename string is blank(s), imhead writes "no images found"
         # to Stdout
         if (outstr.find('no images found') >= 0):
-            return 0
+            return False
         else:
-            return 1
+            return True
 
 
 def defvar(varname):
@@ -1807,10 +1807,10 @@ def deftask(taskname):
     try:
         from . import iraf
         getattr(iraf, taskname)
-        return 1
+        return True
     except AttributeError:
         # treat all errors (including ambiguous task names) as a missing task
-        return 0
+        return False
 
 
 def defpac(pkgname):
@@ -1819,10 +1819,10 @@ def defpac(pkgname):
         return INDEF
     try:
         t = getPkg(pkgname)
-        return t.isLoaded()
+        return bool(t.isLoaded())
     except KeyError:
         # treat all errors (including ambiguous package names) as a missing pkg
-        return 0
+        return False
 
 
 def curpack():
@@ -2945,6 +2945,11 @@ def clPrint(*args):
     """CL print command -- emulates CL spacing and uses redirection keywords"""
     nargs = len(args)
     for n, arg in enumerate(args, start=1):
+        if isinstance(arg, bool):
+            # result of a comparison or of a logical function
+            arg = bool2str(arg)
+            print(arg, end=' ' if n < nargs else '')
+            continue
         print(arg, end='')
         # add separator space, except after string arguments and at the end
         if n < nargs and not isinstance(arg, str):
