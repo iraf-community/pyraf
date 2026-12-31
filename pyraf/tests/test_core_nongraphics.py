@@ -8,6 +8,7 @@ import pytest
 
 from .utils import HAS_IRAF
 
+from .. import iraf
 from ..irafpar import IrafParList
 from ..subproc import Subprocess
 from ..tools import basicpar
@@ -300,3 +301,23 @@ def test_irafparlist_boolean_convert_true(_ipl, _pars):
     for test_input in test_inputs:
         setattr(_ipl, par.name, test_input)
         assert getattr(_ipl, par.name) == 'yes'
+
+
+@pytest.mark.skipif(not HAS_IRAF, reason='Need IRAF to run')
+def test_non_ascii_stdout(tmpdir):
+    """Non-ASCII output must neither fail nor break the next task call"""
+    latin1 = tmpdir / 'latin1.txt'
+    latin1.write_binary('caf\u00e9\n'.encode('latin1'))
+    ascii = tmpdir / 'ascii.txt'
+    ascii.write('plain text\n')
+    assert iraf.type(str(latin1), Stdout=1) == ['caf']
+    assert iraf.type(str(ascii), Stdout=1) == ['plain text']
+
+
+@pytest.mark.skipif(not HAS_IRAF, reason='Need IRAF to run')
+def test_non_ascii_stdout_split(tmpdir):
+    """Multi-byte characters may be split between two messages"""
+    lines = ['\u00e9' * n for n in range(1, 38)] * 10
+    fname = tmpdir / 'utf8.txt'
+    fname.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    assert iraf.type(str(fname), Stdout=1) == lines

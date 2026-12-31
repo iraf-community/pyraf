@@ -8,6 +8,7 @@ import signal
 import struct
 import sys
 import numpy
+import codecs
 import io
 from .tools import irafutils
 from .tools.irafglobals import IrafError, IrafTask, Verbose
@@ -359,6 +360,11 @@ def IrafExecute(task,
             # append new exception text to previous one (right thing to do?)
             exc.args = exc.args + exc2.args
         raise exc
+    except Exception:
+        # any other error leaves the communication in an undefined state,
+        # so the process must not be used again
+        processCache.kill(irafprocess, verbose=0)
+        raise
     else:
         # add to the process cache on successful exit
         processCache.add(irafprocess)
@@ -404,6 +410,15 @@ class IrafProcess:
         self.stdoutIsatty = 0
         self.envVarList = []
         self.par_set_msg_buf = ''
+        self._newDecoders()
+
+    def _newDecoders(self):
+        """Create decoders that cope with characters split between messages
+
+        IRAF itself is not aware of encodings, so ignore undecodable bytes."""
+        factory = codecs.getincrementaldecoder('utf-8')
+        self.stdoutDecoder = factory(errors='ignore')
+        self.stderrDecoder = factory(errors='ignore')
 
     def initialize(self, envdict):
         """Initialization: Copy environment variables to process"""
@@ -491,6 +506,8 @@ class IrafProcess:
             taskname = taskname[1:]
         self.writeString(taskname + redir_info + '\n')
         self.running = 1
+        self.par_set_msg_buf = ''
+        self._newDecoders()
         try:
             # begin slave mode
             self.slave()
@@ -560,7 +577,7 @@ class IrafProcess:
     def readString(self):
         """Read IRAF string from process and convert to ascii string"""
 
-        return Iraf2Bytes(self.read()).decode()
+        return Iraf2Bytes(self.read()).decode(errors='ignore')
 
     def write(self, data):
         """write binary data to IRAF process in blocks of <= 4096 bytes"""
@@ -805,14 +822,15 @@ class IrafProcess:
             if hasattr(self.stdout, "buffer"):
                 self.stdout.buffer.write(txdata)
             else:
-                self.stdout.write(txdata.decode())
+                self.stdout.write(self.stdoutDecoder.decode(txdata))
             self.stdout.flush()
         elif chan == 5:
             sys.stdout.flush()
             if hasattr(self.stderr, "buffer"):
                 self.stderr.buffer.write(Iraf2Bytes(xdata))
             else:
-                self.stderr.write(Iraf2Bytes(xdata).decode())
+                self.stderr.write(
+                    self.stderrDecoder.decode(Iraf2Bytes(xdata)))
             self.stderr.flush()
         elif chan == 6:
             gki.kernel.append(numpy.frombuffer(xdata, dtype=numpy.int16))
