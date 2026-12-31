@@ -1097,8 +1097,9 @@ class TypeCheck(GenericASTTraversal):
         node.requireType = node.exprType
 
     def n_power(self, node):
-        assert len(node) == 3
-        node.exprType = _arithType(node[0], node[2])
+        # the exponent may have a leading minus sign
+        assert len(node) in (3, 4)
+        node.exprType = _arithType(node[0], node[-1])
         node.requireType = node.exprType
 
     def n_factor(self, node):

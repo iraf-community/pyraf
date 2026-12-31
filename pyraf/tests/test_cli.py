@@ -608,3 +608,13 @@ def test_power_associativity(arg, expected):
     assert stdout.getvalue().strip() == expected
 
 
+@pytest.mark.parametrize('arg,expected', [
+    ('2.**-1', '0.5'),
+    ('3*2.**-1*4', '6.0'),
+])
+def test_power_negative_exponent(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+

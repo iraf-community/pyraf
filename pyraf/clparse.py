@@ -269,6 +269,7 @@ class CLStrictParser(GenericASTBuilder):
                 factor ::= + factor
                 factor ::= power
                 power ::= power ** atom
+                power ::= power ** - atom
                 power ::= atom
 
                 atom ::= number
