@@ -239,7 +239,7 @@ class _INDEFClass:
     def __long__(self): return _INDEF_int
     def __float__(self): return _INDEF_float
 
-    def __nonzero__(self): return False # need bool return type
+    def __bool__(self): return False # need bool return type
 
     # all operations on INDEF return INDEF
 
@@ -248,7 +248,8 @@ class _INDEFClass:
     __sub__    = __add__
     __mul__    = __add__
     __rmul__   = __add__
-    __div__    = __add__
+    __truediv__  = __add__
+    __floordiv__ = __add__
     __mod__    = __add__
     __divmod__ = __add__
     __pow__    = __add__
@@ -262,7 +263,8 @@ class _INDEFClass:
     __rsub__    = __add__
     __rmul__    = __add__
     __rrmul__   = __add__
-    __rdiv__    = __add__
+    __rtruediv__  = __add__
+    __rfloordiv__ = __add__
     __rmod__    = __add__
     __rdivmod__ = __add__
     __rpow__    = __add__

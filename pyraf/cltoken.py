@@ -193,7 +193,7 @@ def _str2int(value):
     last = value[-1].lower()
     if last == 'b':
         # octal
-        return eval('0' + value[:-1])
+        return int(value[:-1], 8)
     elif last == 'x':
         # hexadecimal
         return eval('0x' + value[:-1])

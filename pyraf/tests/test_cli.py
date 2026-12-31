@@ -543,3 +543,139 @@ def test_real_parameter_str_precision():
     stdout = io.StringIO()
     iraf.print_real(1000000000000000.0, Stdout=stdout)
     assert stdout.getvalue() == "1e+15\n"
+
+
+@pytest.mark.parametrize('stmt,expected', [
+    ('i = 10; i -= 3 - 1; print(i)', '8'),
+    ('x = 2; x *= 3 + 4; print(x)', '14.0'),
+    ('x = 12; x /= 2 + 1; print(x)', '4.0'),
+    ('x = 1; x += 2 * 3; print(x)', '7.0'),
+])
+@pytest.mark.parametrize('ecl_flag', [False, True])
+def test_compound_assignment(stmt, expected, ecl_flag):
+    with use_ecl(ecl_flag):
+        stdout = io.StringIO()
+        iraf.clExecute(stmt, StdoutAppend=stdout)
+        assert stdout.getvalue().strip() == expected
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('mod(-5,3)', '-2'),
+    ('mod(5,-3)', '2'),
+    ('mod(-5.5,3)', '-2.5'),
+    ('-7%3', '-1'),
+    ('-7%2', '-1'),
+])
+@pytest.mark.parametrize('ecl_flag', [False, True])
+def test_negative_modulo(arg, expected, ecl_flag):
+    with use_ecl(ecl_flag):
+        stdout = io.StringIO()
+        iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+        assert stdout.getvalue().strip() == expected
+
+
+@pytest.mark.parametrize('stmt,expected', [
+    ('print (nint(7.2)/2)', '3'),
+    ('print (nint(9.6)/4*4)', '8'),
+    ('x = (nint(7.4)+1)/3; print(x)', '2.0'),
+    ('print (max(7,3)/2)', '3'),
+    ('print (abs(-7)/2)', '3'),
+    ('print (abs(-7.)/2)', '3.5'),
+    ('print (mod(7,4)/2)', '1'),
+    ('s1 = "img" // (nint(9.6)/4); print(s1)', 'img2'),
+    ('print (-7/2)', '-3'),
+    ('print (7/(-2))', '-3'),
+    ('print (-7./2)', '-3.5'),
+    ('i = 10; i /= 3; print(i)', '3'),
+    ('i = -7; i /= 2; print(i)', '-3'),
+])
+@pytest.mark.parametrize('ecl_flag', [False, True])
+def test_integer_division(stmt, expected, ecl_flag):
+    with use_ecl(ecl_flag):
+        stdout = io.StringIO()
+        iraf.clExecute(stmt, StdoutAppend=stdout)
+        assert stdout.getvalue().strip() == expected
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('2**3**2', '64'),
+    ('2**(3**2)', '512'),
+    ('-2**2', '-4'),
+])
+def test_power_associativity(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('2.**-1', '0.5'),
+    ('3*2.**-1*4', '6.0'),
+])
+def test_power_negative_exponent(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('17b', '15'), ('017b', '15'), ('0ffx', '255'), ('007', '7'),
+])
+def test_radix_constants(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+def test_octal_default(tmpdir):
+    fname = tmpdir / 'octtest.cl'
+    fname.write('procedure octtest ()\nint i = 17b\nbegin\nprint (i)\nend\n')
+    iraf.task(octtest=str(fname))
+    assert iraf.octtest(Stdout=1) == ['15']
+
+
+@pytest.mark.parametrize('stmt,expected', [
+    ('x = INDEF; if (x > 0) print("gt")', ''),
+    ('x = INDEF; if (x <= 0) print("le")', ''),
+    ('x = INDEF; if (x == INDEF) print("indef")', 'indef'),
+])
+def test_indef_comparisons(stmt, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(stmt, StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+@pytest.mark.parametrize('stmt,expected', [
+    ('x = INDEF; x = x / 2.; print(x)', 'INDEF'),
+    ('x = INDEF; x = 2. / x; print(x)', 'INDEF'),
+    ('i = INDEF; i = i / 2; print(i)', 'INDEF'),
+])
+def test_indef_division(stmt, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(stmt, StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+    assert iraf.INDEF / 2. == iraf.INDEF
+    assert 2. / iraf.INDEF == iraf.INDEF
+    assert iraf.INDEF // 2 == iraf.INDEF
+    assert 2 // iraf.INDEF == iraf.INDEF
+
+
+@pytest.mark.parametrize('stmt,expected', [
+    ('x = INDEF; x = max(1., x); print(x)', 'INDEF'),
+    ('x = INDEF; i = nint(x); print(i)', 'INDEF'),
+])
+def test_indef_assignment(stmt, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(stmt, StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+def test_indef_task_param_assignment(tmpdir):
+    fname = tmpdir / 'indeftest.cl'
+    fname.write('procedure indeftest ()\nreal lower = INDEF\nbegin\nend\n')
+    iraf.task(indeftest=str(fname))
+    stdout = io.StringIO()
+    iraf.clExecute('x = indeftest.lower; print(x)', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == 'INDEF'
+
+
