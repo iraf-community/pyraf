@@ -543,3 +543,18 @@ def test_real_parameter_str_precision():
     stdout = io.StringIO()
     iraf.print_real(1000000000000000.0, Stdout=stdout)
     assert stdout.getvalue() == "1e+15\n"
+
+
+@pytest.mark.parametrize('stmt,expected', [
+    ('i = 10; i -= 3 - 1; print(i)', '8'),
+    ('x = 2; x *= 3 + 4; print(x)', '14.0'),
+    ('x = 12; x /= 2 + 1; print(x)', '4.0'),
+    ('x = 1; x += 2 * 3; print(x)', '7.0'),
+])
+@pytest.mark.parametrize('ecl_flag', [False, True])
+def test_compound_assignment(stmt, expected, ecl_flag):
+    with use_ecl(ecl_flag):
+        stdout = io.StringIO()
+        iraf.clExecute(stmt, StdoutAppend=stdout)
+        assert stdout.getvalue().strip() == expected
+

@@ -2062,8 +2062,10 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
             self.preorder(node[0])
             self.write(" = ")
             self.preorder(node[0])
-            self.write(" " + node[1].attr[0] + " ")
+            # parentheses are needed because the right side may be an expression
+            self.write(" " + node[1].attr[0] + " (")
             self.preorder(node[2])
+            self.write(")")
             self.prune()
 
     def n_else_clause(self, node):
