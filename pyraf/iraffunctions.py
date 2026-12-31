@@ -1895,6 +1895,13 @@ def boolean(value):
 _nscan = 0
 
 
+def _unquote(s):
+    """Remove a pair of quotes that encloses the string"""
+    if len(s) > 1 and s[0] in ('"', "'") and s[-1] == s[0]:
+        return s[1:-1]
+    return s
+
+
 def fscan(theLocals, line, *namelist, **kw):
     """fscan function sets parameters from a string or list parameter
 
@@ -1952,7 +1959,7 @@ def fscan(theLocals, line, *namelist, **kw):
                 # construct a regular expression that matches the line so far
                 pat = [r'\s*'] * (2 * i)
                 for j in range(i):
-                    pat[2 * j + 1] = f[j]
+                    pat[2 * j + 1] = _re.escape(f[j])
                 # a single following whitespace character also gets removed
                 # (don't blame me, this is how IRAF does it!)
                 pat.append(r'\s')
@@ -1962,13 +1969,13 @@ def fscan(theLocals, line, *namelist, **kw):
                     raise RuntimeError(f"Bug: line '{line}' pattern '{pat}' failed")
                 iend = mm.end()
             if line[-1:] == '\n':
-                cmd = namelist[i] + ' = ' + repr(line[iend:-1])
+                cmd = namelist[i] + ' = ' + repr(_unquote(line[iend:-1]))
             else:
-                cmd = namelist[i] + ' = ' + repr(line[iend:])
+                cmd = namelist[i] + ' = ' + repr(_unquote(line[iend:]))
         elif strconv[i]:
             cmd = namelist[i] + ' = ' + strconv[i] + '(' + repr(f[i]) + ')'
         else:
-            cmd = namelist[i] + ' = ' + repr(f[i])
+            cmd = namelist[i] + ' = ' + repr(_unquote(f[i]))
         try:
             exec(cmd, theLocals)
             n_actual += 1

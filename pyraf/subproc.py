@@ -44,6 +44,7 @@ __version__ = "Revision: 1.7r "
 #
 # ken.manheimer@nist.gov
 
+import codecs
 import errno
 import os
 import select
@@ -795,6 +796,12 @@ class RedirProcess(Subprocess):
         # even if none are redirected, run it as subprocess
         # so it can be interrupted with ^C
 
+        # Decoders for output to text-only streams.  They cope with multi-byte
+        # characters that are split between two reads.
+        factory = codecs.getincrementaldecoder('utf-8')
+        self.stdoutDecoder = factory(errors='ignore')
+        self.stderrDecoder = factory(errors='ignore')
+
         # initialize the process
 
         Subprocess.__init__(self,
@@ -833,7 +840,7 @@ class RedirProcess(Subprocess):
                         if hasattr(sys.stderr, "buffer"):
                             sys.stderr.buffer.write(s)
                         else:
-                            sys.stderr.write(s.decode())
+                            sys.stderr.write(self.stderrDecoder.decode(s))
                         sys.stderr.flush()
                     else:
                         # EOF
@@ -849,7 +856,7 @@ class RedirProcess(Subprocess):
                         if hasattr(sys.stdout, "buffer"):
                             sys.stdout.buffer.write(s)
                         else:
-                            sys.stdout.write(s.decode())
+                            sys.stdout.write(self.stdoutDecoder.decode(s))
                         sys.stdout.flush()
                     else:
                         # EOF

@@ -143,6 +143,17 @@ _IrafPar_attr_dict = {
 _changedFlag = 1
 _cmdlineFlag = 2
 
+def _parFileString(s):
+    """Return s as quoted string for a .par file
+
+    When a .par file is read, a backslash is only special in front of a
+    quote.  All others must not be doubled, since they would be doubled
+    again each time when the file is written."""
+    rv = repr(s)
+    if re.search(r"\\(['\"]|$)", s):
+        return rv
+    return rv.replace('\\\\', '\\')
+
 # -----------------------------------------------------
 # IRAF parameter base class
 # -----------------------------------------------------
@@ -496,7 +507,7 @@ class IrafPar:
         fields[0] = self.name
         fields[1] = self.type
         fields[2] = self.mode
-        fields[3] = self.toString(self.value,quoted=quoted)
+        fields[3] = self._saveString(self.value,quoted)
         if self.choice is not None:
             schoice = list(map(self.toString, self.choice))
             schoice.insert(0,'')
@@ -508,7 +519,7 @@ class IrafPar:
             fields[5] = self.toString(self.max,quoted=quoted)
         if self.prompt:
             if quoted:
-                sprompt = repr(self.prompt)
+                sprompt = _parFileString(self.prompt)
             else:
                 sprompt = self.prompt
             # prompt can have embedded newlines (which are printed)
@@ -607,6 +618,10 @@ class IrafPar:
     # private methods -- may be used by subclasses, but should
     # not be needed outside this module
     #--------------------------------------------
+
+    def _saveString(self,value,quoted):
+        """Convert a value to the string that is written to a .par file"""
+        return self.toString(value,quoted=quoted)
 
     def _checkAttribs(self,strict=0):
         # by default no restrictions on attributes
@@ -896,7 +911,7 @@ class IrafArrayPar(IrafPar):
             fields[nvstart-2] = self.toString(self.max,quoted=quoted)
         if self.prompt:
             if quoted:
-                sprompt = repr(self.prompt)
+                sprompt = _parFileString(self.prompt)
             else:
                 sprompt = self.prompt
             # prompt can have embedded newlines (which are printed)
@@ -904,7 +919,7 @@ class IrafArrayPar(IrafPar):
             sprompt = sprompt.replace(r'\n', '\n')
             fields[nvstart-1] = sprompt
         for i in range(len(self.value)):
-            fields[nvstart+i] = self.toString(self.value[i],quoted=quoted)
+            fields[nvstart+i] = self._saveString(self.value[i],quoted)
         # insert an escaped line break before value fields
         if dolist:
             return fields
@@ -1104,6 +1119,11 @@ class _StringMixin:
         else:
             return value
 
+    def _saveString(self,value,quoted):
+        if quoted and value is not None:
+            return _parFileString(value)
+        return self.toString(value,quoted=quoted)
+
     # slightly modified checkOneValue allows minimum match for
     # choice strings and permits null string as value
     def checkOneValue(self,v,strict=0):
@@ -1160,6 +1180,12 @@ class _StringMixin:
                     strict)
             self.choice = None
 
+    def _setChoice(self,s,strict=0):
+        """Set choice parameter from string s, items may be quoted"""
+        self.choice = [irafutils.removeEscapes(irafutils.stripQuotes(c))
+                       for c in _getChoice(s,strict)]
+        self._setChoiceDict()
+
     def _setChoiceDict(self):
         """Create min-match dictionary for choice list"""
         # value is full name of choice parameter
@@ -1178,10 +1204,9 @@ class _StringMixin:
     def _coerceOneValue(self,value,strict=0):
         if value is None:
             return value
-        elif isinstance(value,str):
-            # strip double quotes and remove escapes before quotes
-            return irafutils.removeEscapes(irafutils.stripQuotes(value))
         else:
+            # Quotes are part of the value here.  Those that are just syntax
+            # (.par files, IRAF process messages) are removed by the reader.
             return str(value)
 
 # -----------------------------------------------------

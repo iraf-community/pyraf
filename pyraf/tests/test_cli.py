@@ -7,6 +7,7 @@ import pytest
 from .utils import HAS_IRAF
 
 from .. import iraf
+from .. import irafpar
 from .. import scanf
 from .. import pyrafglobals
 
@@ -543,3 +544,51 @@ def test_real_parameter_str_precision():
     stdout = io.StringIO()
     iraf.print_real(1000000000000000.0, Stdout=stdout)
     assert stdout.getvalue() == "1e+15\n"
+
+
+@pytest.mark.parametrize('word', ['a+b', 'img[1:10,1:10]', 'm51(2', 'a.b*'])
+def test_scan_struct_special_chars(word):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print("{word} some text") | scan(s1, line)\n'
+                   'print(s1); print(line)', StdoutAppend=stdout)
+    assert stdout.getvalue() == f'{word}\nsome text\n'
+
+
+@pytest.mark.parametrize('value', [r'a\d+', r'a\\b', 'plain', "it's", 'x, y'])
+def test_par_file_roundtrip(tmpdir, value):
+    """String values must not change when saved to a .par file"""
+    fname = str(tmpdir / 'roundtrip.par')
+    par = irafpar.makeIrafPar(value, datatype='string', name='x', mode='h',
+                              prompt=r'a\b')
+    for i in range(3):
+        irafpar.IrafParList('roundtrip', parlist=[par]).saveParList(fname)
+        par = irafpar.IrafParList('roundtrip', fname).getParObject('x')
+    assert par.value == value
+    assert par.prompt == r'a\b'
+
+
+@pytest.mark.parametrize('value', [
+    "'abc'", '"abc"', "'OBJECT' == title", "''", "it's", 'a"b', "abc'",
+])
+def test_string_with_quotes(value):
+    """Quotes in the value of a string parameter must be kept"""
+    par = irafpar.makeIrafPar(None, datatype='string', name='x', mode='h')
+    par.set(value)
+    assert par.value == value
+
+
+@pytest.mark.parametrize('text,expected', [
+    ('"m51 B"', 'm51 B'), ('"m51 B" x', '"m51 B" x'), ("'x'", 'x'),
+])
+def test_scan_quoted_string(text, expected):
+    """scan() removes a pair of quotes that encloses the whole field"""
+    stdout = io.StringIO()
+    iraf.clExecute('scan(line)\nprint(line)', Stdin=[text], StdoutAppend=stdout)
+    assert stdout.getvalue() == expected + '\n'
+
+
+@pytest.mark.skipif(not HAS_IRAF, reason='Need IRAF to run')
+def test_hselect_quoted_expr():
+    """An hselect expression starting with a quote must not lose the quote"""
+    assert iraf.hselect('dev$pix', '$I', "'m51  B  600s' == i_title",
+                        Stdout=1) == ['dev$pix']
