@@ -338,7 +338,6 @@ unsavedVars = [
     '__name__',
     '__re_var_match',
     '__re_var_paren',
-    '_badFormats',
     '_backDir',
     '_clearString',
     '_denode_pat',
@@ -1118,19 +1117,31 @@ def isNullFile(s):
         return 0
 
 
+def _anyIndef(*args):
+    """Return true if any argument is the INDEF object
+
+    INDEF compares equal to the string "INDEF", but that is an ordinary
+    string for the string functions."""
+    return any(not isinstance(arg, str) and arg == INDEF for arg in args)
+
+
 def substr(s, first, last):
-    """Return sub-string using IRAF 1-based indexing"""
-    if s == INDEF:
+    """Return sub-string using IRAF 1-based indexing
+
+    If first is larger than last, the sub-string is reversed."""
+    if _anyIndef(s, first, last):
         return INDEF
-    # If the first index is zero, always return a zero-length string
-    if first == 0:
+    # If the first index is zero or negative, always return a zero-length string
+    if first <= 0:
         return ''
+    if first > last:
+        return s[max(last, 1) - 1:first][::-1]
     return s[first - 1:last]
 
 
 def strlen(s):
     """Return length of string"""
-    if s == INDEF:
+    if _anyIndef(s):
         return INDEF
     return len(s)
 
@@ -1146,7 +1157,7 @@ def isindef(s):
 def stridx(test, s):
     """Return index of first occurrence of any of the characters in 'test'
     that are in 's' using IRAF 1-based indexing"""
-    if INDEF in (s, test):
+    if _anyIndef(s, test):
         return INDEF
     _pos2 = len(s)
     for _char in test:
@@ -1162,7 +1173,7 @@ def stridx(test, s):
 def strldx(test, s):
     """Return index of last occurrence of any of the characters in 'test'
     that are in 's' using IRAF 1-based indexing"""
-    if INDEF in (s, test):
+    if _anyIndef(s, test):
         return INDEF
     _pos2 = -1
     for _char in test:
@@ -1172,16 +1183,34 @@ def strldx(test, s):
     return _pos2 + 1
 
 
+def clStrPlusInt(s, i):
+    """Implement the CL expression 'string + integer'
+
+    If the string ends with a number, the integer is added to this number
+    and the number of digits is kept ("img009" + 1 is "img010").  Otherwise
+    the integer is appended to the string."""
+    if _anyIndef(s, i):
+        return INDEF
+    m = _re.search(r'[0-9]+$', s)
+    if m is None:
+        return s + str(i)
+    number = int(m.group()) + i
+    if number < 0:
+        raise IrafError("String + integer expression produces "
+                        f"`{s[:m.start()]}{number}'")
+    return s[:m.start()] + str(number).zfill(len(m.group()))
+
+
 def strlwr(s):
     """Return string converted to lower case"""
-    if s == INDEF:
+    if _anyIndef(s):
         return INDEF
     return s.lower()
 
 
 def strupr(s):
     """Return string converted to upper case"""
-    if s == INDEF:
+    if _anyIndef(s):
         return INDEF
     return s.upper()
 
@@ -1189,7 +1218,7 @@ def strupr(s):
 def strstr(str1, str2):
     """Search for first occurrence of 'str1' in 'str2', returns index
     of the start of 'str1' or zero if not found.  IRAF 1-based indexing"""
-    if INDEF in (str1, str2):
+    if _anyIndef(str1, str2):
         return INDEF
     return str2.find(str1) + 1
 
@@ -1197,7 +1226,7 @@ def strstr(str1, str2):
 def strlstr(str1, str2):
     """Search for last occurrence of 'str1' in 'str2', returns index
     of the start of 'str1' or zero if not found.  IRAF 1-based indexing"""
-    if INDEF in (str1, str2):
+    if _anyIndef(str1, str2):
         return INDEF
     return str2.rfind(str1) + 1
 
@@ -1205,7 +1234,7 @@ def strlstr(str1, str2):
 def trim(str, trimchars=None):
     """Trim any of the chars in 'trimchars' (default = whitesspace) from
     both ends of 'str'."""
-    if INDEF in (str, trimchars):
+    if _anyIndef(str, trimchars):
         return INDEF
     return str.strip(trimchars)
 
@@ -1213,7 +1242,7 @@ def trim(str, trimchars=None):
 def triml(str, trimchars=None):
     """Trim any of the chars in 'trimchars' (default = whitesspace) from
     the left side of 'str'."""
-    if INDEF in (str, trimchars):
+    if _anyIndef(str, trimchars):
         return INDEF
     return str.lstrip(trimchars)
 
@@ -1221,7 +1250,7 @@ def triml(str, trimchars=None):
 def trimr(str, trimchars=None):
     """Trim any of the chars in 'trimchars' (default = whitesspace) from
     the right side of 'str'."""
-    if INDEF in (str, trimchars):
+    if _anyIndef(str, trimchars):
         return INDEF
     return str.rstrip(trimchars)
 
@@ -1607,9 +1636,9 @@ def clDms(x, digits=1, seconds=1):
     else:
         secform = "%%0%d.%df" % (digits + 3, digits)
     if seconds:
-        return ("%s%2d:%02d:" + secform) % (sign, d, m, s)
+        return ("%s%d:%02d:" + secform) % (sign, d, m, s)
     else:
-        return ("%s%02d:" + secform) % (sign, m, s)
+        return ("%s%d:" + secform) % (sign, m, s)
 
 
 def defpar(paramname):
@@ -1618,11 +1647,11 @@ def defpar(paramname):
         return INDEF
     try:
         clParGet(paramname, prompt=0)
-        return 1
+        return True
     except IrafError:
         # treat all errors (including ambiguous task and parameter names)
         # as a missing parameter
-        return 0
+        return False
 
 
 def access(filename):
@@ -1761,10 +1790,10 @@ def imaccess(filename):
     if i >= 0:
         tfilename = filename[:i]
     if '*' in tfilename or '?' in tfilename:
-        return 0
+        return False
     # Edge case not handled below:
     if filename.find('[]') != -1:
-        return 0
+        return False
     # If we get this far, use imheader to test existence.
     # Any error output is taken to mean failure.
     sout = _io.StringIO()
@@ -1782,16 +1811,16 @@ def imaccess(filename):
         # IRAF error strings
         if ((errstr.find('must specify which fits extension') >= 0) or
             (errstr.find('ambiguous')) >= 0):
-            return 1
+            return True
         else:
-            return 0
+            return False
     elif outstr:
         # If the filename string is blank(s), imhead writes "no images found"
         # to Stdout
         if (outstr.find('no images found') >= 0):
-            return 0
+            return False
         else:
-            return 1
+            return True
 
 
 def defvar(varname):
@@ -1808,10 +1837,10 @@ def deftask(taskname):
     try:
         from . import iraf
         getattr(iraf, taskname)
-        return 1
+        return True
     except AttributeError:
         # treat all errors (including ambiguous task names) as a missing task
-        return 0
+        return False
 
 
 def defpac(pkgname):
@@ -1820,10 +1849,10 @@ def defpac(pkgname):
         return INDEF
     try:
         t = getPkg(pkgname)
-        return t.isLoaded()
+        return bool(t.isLoaded())
     except KeyError:
         # treat all errors (including ambiguous package names) as a missing pkg
-        return 0
+        return False
 
 
 def curpack():
@@ -2946,6 +2975,11 @@ def clPrint(*args):
     """CL print command -- emulates CL spacing and uses redirection keywords"""
     nargs = len(args)
     for n, arg in enumerate(args, start=1):
+        if isinstance(arg, bool):
+            # result of a comparison or of a logical function
+            arg = bool2str(arg)
+            print(arg, end=' ' if n < nargs else '')
+            continue
         print(arg, end='')
         # add separator space, except after string arguments and at the end
         if n < nargs and not isinstance(arg, str):
@@ -2956,145 +2990,126 @@ def clPrint(*args):
 # printf format conversion utilities
 
 
-def _quietConv(w, d, c, args, i):
+def _quietConv(w, d, c, arg):
     """Format codes that are quietly converted to %s"""
-    return f"%{w}s"
+    return f"%{w}s" % (arg,)
 
 
-def _boolConv(w, d, c, args, i):
+def _boolConv(w, d, c, arg):
     """Boolean gets converted to upper case before printing"""
-    args[i] = str(args[i]).upper()
-    return f"%{w}s"
+    return f"%{w}s" % bool2str(boolean(arg)).upper()
 
 
-def _badConv(w, d, c, args, i):
+def _badConv(w, d, c, arg):
     """Format codes that are converted to %s with warning"""
     _writeError(f"Warning: printf cannot handle format '%{w + d + c}', "
                 f"using '%{w}s' instead\n")
-    return f"%{w}s"
+    return f"%{w}s" % (arg,)
 
 
-def _hConv(w, d, c, args, i):
+def _hConv(w, d, c, arg):
     """Handle %h %m %H %M dd:mm:ss.s formats"""
-    if i < len(args):
-        try:
-            if d[1:]:
-                digits = int(d[1:])
-            else:
-                digits = 1
-            if c in "HM":
-                # capital letters convert from degrees to hours (undocumented)
-                value = args[i] / 15.0
-            else:
-                value = args[i]
-            args[i] = clDms(value, digits=digits, seconds=c not in "mM")
-        except ValueError:
-            pass
-    return f"%{w}s"
+    try:
+        if d[1:]:
+            digits = int(d[1:])
+        else:
+            digits = 1
+        if c in "HM":
+            # capital letters convert from degrees to hours (undocumented)
+            arg = arg / 15.0
+        arg = clDms(arg, digits=digits, seconds=c not in "mM")
+    except ValueError:
+        pass
+    return f"%{w}s" % (arg,)
 
 
-def _rConv(w, d, c, args, i):
+def _rConv(w, d, c, arg):
     """Handle W.DrN general radix format"""
-    if i < len(args):
-        try:
-            base = int(c[-1])
-        except ValueError:
-            base = 10
-        if w[:1] == "0":
-            # add leading zeros
-            args[i] = radix(args[i], base, length=int(w))
-        else:
-            args[i] = radix(args[i], base)
-    return f"%{w}s"
+    try:
+        base = int(c[-1])
+    except ValueError:
+        base = 10
+    if w[:1] == "0":
+        # add leading zeros
+        arg = radix(arg, base, length=int(w))
+    else:
+        arg = radix(arg, base)
+    return f"%{w}s" % (arg,)
 
 
-def _wConv(w, d, c, args, i):
-    """Handle %w format, which is supposed to generate spaces"""
-    if i < len(args) and not w:
-        # number of spaces comes from argument
-        if args[i] == INDEF:
-            w = 0
-        else:
-            try:
-                w = int(args[i])
-            except ValueError:
-                w = 0
-    args[i] = ""
-    return f"%{w}s"
+# pattern matching %w.dc where c is single letter format code, or %%
+_reFormat = _re.compile(
+    r"%(?:%|(?P<w>[-+]?(?:\d*|\*))(?P<d>(?:\.(?:\d*|\*))?)(?P<c>r.|[a-zHM]))")
+
+# dispatch table for format conversions, all others are handled by Python
+_fDispatch = {
+    # gets converted to uppercase
+    "b": _boolConv,
+    # gets translated to %s with warning
+    "z": _badConv,
+    "r": _rConv,
+    "h": _hConv,
+    "m": _hConv,
+    "H": _hConv,
+    "M": _hConv,
+}
 
 
-# pattern matching %w.dc where c is single letter format code
-_reFormat = _re.compile(r"%(?P<w>-?\d*)(?P<d>(?:\.\d*)?)(?P<c>[a-zHM])")
-
-# dispatch table for format conversions
-_fDispatch = {}
-for b in _string.ascii_lowercase:
-    _fDispatch[b] = None
-
-# formats that get quietly converted to uppercase and translated to %s
-badList = ["b"]
-for b in badList:
-    _fDispatch[b] = _boolConv
-
-# formats that get translated to %s with warning
-badList = ["t", "z"]
-for b in badList:
-    _fDispatch[b] = _badConv
-
-# other cases
-_fDispatch["r"] = _rConv
-_fDispatch["w"] = _wConv
-_fDispatch["h"] = _hConv
-_fDispatch["m"] = _hConv
-_fDispatch["H"] = _hConv
-_fDispatch["M"] = _hConv
-
-del badList, b
+def _intOrZero(value):
+    """Convert to integer; return 0 for INDEF and illegal values"""
+    try:
+        return 0 if value == INDEF else int(value)
+    except ValueError:
+        return 0
 
 
 @handleRedirAndSaveKwds
 def printf(format, *args):
     """Formatted print function"""
-    # make argument list mutable
     args = list(args)
-    newformat = []
-    # find all format strings and translate them (and arg) if needed
+
+    def nextArg():
+        if not args:
+            raise IrafError("Not enough arguments in printf "
+                            f"(format is {repr(format)})")
+        return args.pop(0)
+
+    # the output is built piece by piece, since %t needs the current column
+    out = ""
     iend = 0
-    mm = _reFormat.search(format, iend)
-    i = 0
-    while mm:
-        oend = iend
-        istart = mm.start()
-        iend = mm.end()
-        # append the stuff preceding the format
-        newformat.append(format[oend:istart])
-        c = mm.group('c')
-        # special handling for INDEF arguments
-        if args[i] == INDEF and c != 'w':
-            # INDEF always gets printed as string except for '%w' format
-            f = _quietConv
-        else:
-            # dispatch function for this format type
-            f = _fDispatch[c]
-        if f is None:
-            # append the format
-            newformat.append(mm.group())
-        else:
-            w = mm.group('w')
-            d = mm.group('d')
-            # ugly special case for 'r' format
-            if c == 'r':
-                c = format[iend - 1:iend + 1]
-                iend = iend + 1
-            # append the modified format
-            newformat.append(f(w, d, c, args, i))
-        mm = _reFormat.search(format, iend)
-        i = i + 1
-    newformat.append(format[iend:])
-    format = ''.join(newformat)
-    # finally ready to print
     try:
-        _sys.stdout.write(format % tuple(args))
+        for mm in _reFormat.finditer(format):
+            out += format[iend:mm.start()]
+            iend = mm.end()
+            if mm.group() == "%%":
+                out += "%"
+                continue
+            w, d, c = mm.group('w', 'd', 'c')
+            if w[-1:] == "*":
+                w = w[:-1] + str(nextArg())
+            if d == ".*":
+                d = "." + str(nextArg())
+            if c in "tw":
+                # these generate spaces: %Nt advances to column N, %Nw writes
+                # N spaces.  They take an argument only if N is omitted.
+                n = _intOrZero(w or nextArg())
+                if c == "t":
+                    n -= len(out) - out.rfind("\n")
+                out += max(n, 0) * " "
+                continue
+            arg = nextArg()
+            func = _fDispatch.get(c[0])
+            if arg == INDEF:
+                # INDEF always gets printed as string
+                func = _quietConv
+            if func is None:
+                out += f"%{w}{d}{c}" % (arg,)
+            else:
+                out += func(w, d, c, arg)
+        if args:
+            raise TypeError("not all arguments converted "
+                            "during string formatting")
+        _sys.stdout.write(out + format[iend:])
         _sys.stdout.flush()
     except ValueError as e:
         raise IrafError(str(e))

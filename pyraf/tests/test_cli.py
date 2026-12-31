@@ -543,3 +543,82 @@ def test_real_parameter_str_precision():
     stdout = io.StringIO()
     iraf.print_real(1000000000000000.0, Stdout=stdout)
     assert stdout.getvalue() == "1e+15\n"
+
+
+@pytest.mark.parametrize('args,expected', [
+    (('%h', -0.5), '-0:30:00.0'),
+    (('%12.2h|', -5.5), ' -5:30:00.00|'),
+    (('%h', 5.5), '5:30:00.0'),
+    (('%.1m', -5.5), '-5:30.0'),
+    (('%H', 187.5), '12:30:00.0'),
+])
+def test_printf_sexagesimal(args, expected):
+    stdout = io.StringIO()
+    iraf.printf(*args, StdoutAppend=stdout)
+    assert stdout.getvalue() == expected
+
+
+@pytest.mark.parametrize('args,expected', [
+    (('ab%10tcd', ), 'ab       cd'),
+    (('%5t|', ), '    |'),
+    (('a\nb%4t|', ), 'a\nb  |'),
+    (('ab%3wcd', ), 'ab   cd'),
+    (('%w|', 4), '    |'),
+    (('5%%d|', ), '5%d|'),
+    (('%d%% %s', 7, 'x'), '7% x'),
+    (('%*d|', 5, 3), '    3|'),
+    (('%-8d|%5.2f|%s', 3, 1.234, 'x'), '3       | 1.23|x'),
+    (('%r8|%b', 64, True), '100|YES'),
+    (('%5d|%d', 'INDEF', 3), 'INDEF|3'),
+])
+def test_printf(args, expected):
+    stdout = io.StringIO()
+    iraf.printf(*args, StdoutAppend=stdout)
+    assert stdout.getvalue() == expected
+
+
+def test_printf_missing_argument():
+    with pytest.raises(iraf.IrafError):
+        iraf.printf('%d %d', 1, Stdout=1)
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('1 == 1', 'yes'), ('"a" > "b"', 'no'), ('!yes', 'no'),
+    ('access("nosuchfile")', 'no'), ('deftask("cl")', 'yes'),
+    ('defpar("nosuch.param")', 'no'), ('defpac("clpackage")', 'yes'),
+])
+def test_print_boolean(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})\n= {arg}', StdoutAppend=stdout)
+    assert stdout.getvalue() == f'{expected}\n' * 2
+
+
+@pytest.mark.parametrize('args,expected', [
+    (('abcdefg', 2, 4), 'bcd'),
+    (('abcdefg', 4, 2), 'dcb'),  # example from "help strings"
+    (('abcdefg', 1, -2), 'a'),
+    (('abcdefg', 2, 99), 'bcdefg'),
+    (('abcdefg', 0, 3), ''),
+    (('abcdefg', -1, 2), ''),
+])
+def test_substr(args, expected):
+    assert iraf.substr(*args) == expected
+
+
+def test_string_functions_indef_string():
+    assert iraf.substr('INDEF', 1, 3) == 'IND'
+    assert iraf.strlen('INDEF') == 5
+    assert iraf.stridx('D', 'INDEF') == 3
+    assert iraf.strlwr('INDEF') == 'indef'
+    assert str(iraf.strlen(iraf.INDEF)) == 'INDEF'
+
+
+@pytest.mark.parametrize('arg,expected', [
+    ('"img009" + 1', 'img010'), ('"5" + 6', '11'), ('"abc" + 1', 'abc1'),
+    ('"img009" // 1', 'img0091'), ('"a" + "b"', 'ab'), ('"a99" + 1', 'a100'),
+    ('"INDEF" + 1', 'INDEF1'),
+])
+def test_string_plus_integer(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f's1 = {arg}\nprint(s1)', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected

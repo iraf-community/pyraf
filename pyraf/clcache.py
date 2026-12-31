@@ -48,7 +48,7 @@ else:
 
 
 def _currentVersion():
-    v = "4e" if pyrafglobals._use_ecl else "4c"
+    v = "5e" if pyrafglobals._use_ecl else "5c"
     return v + str(sqliteshelve.pickle_protocol)
 
 
