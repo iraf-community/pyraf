@@ -1532,13 +1532,13 @@ def _readpar(filename, strict=0):
                         warning(
                             filename + "\n" + line + "\n" +
                             "Non-blank follows quoted string", strict)
-                    g = mm.group('double')
+                    g = irafutils.removeEscapes(mm.group('double'))
                 elif mm.group('single') is not None:
                     if mm.group('sjunk'):
                         warning(
                             filename + "\n" + line + "\n" +
                             "Non-blank follows quoted string", strict)
-                    g = mm.group('single')
+                    g = irafutils.removeEscapes(mm.group('single'))
                 else:
                     raise SyntaxError(
                         filename + "\n" + line + "\n" + "Huh? mm.groups()=" +

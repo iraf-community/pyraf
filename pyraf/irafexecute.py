@@ -773,6 +773,9 @@ class IrafProcess:
         group = mcmd.group
         paramname = group('sname')
         newvalue = group('svalue')
+        if newvalue[:1] in ('"', "'"):
+            # the task sends string values in quotes
+            newvalue = irafutils.removeEscapes(irafutils.stripQuotes(newvalue))
         self.msg = self.msg[mcmd.end():]
         try:
             self.task.setParam(paramname, newvalue)

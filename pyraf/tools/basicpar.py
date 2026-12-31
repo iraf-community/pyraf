@@ -1180,6 +1180,12 @@ class _StringMixin:
                     strict)
             self.choice = None
 
+    def _setChoice(self,s,strict=0):
+        """Set choice parameter from string s, items may be quoted"""
+        self.choice = [irafutils.removeEscapes(irafutils.stripQuotes(c))
+                       for c in _getChoice(s,strict)]
+        self._setChoiceDict()
+
     def _setChoiceDict(self):
         """Create min-match dictionary for choice list"""
         # value is full name of choice parameter
@@ -1198,10 +1204,9 @@ class _StringMixin:
     def _coerceOneValue(self,value,strict=0):
         if value is None:
             return value
-        elif isinstance(value,str):
-            # strip double quotes and remove escapes before quotes
-            return irafutils.removeEscapes(irafutils.stripQuotes(value))
         else:
+            # Quotes are part of the value here.  Those that are just syntax
+            # (.par files, IRAF process messages) are removed by the reader.
             return str(value)
 
 # -----------------------------------------------------

@@ -565,3 +565,30 @@ def test_par_file_roundtrip(tmpdir, value):
         par = irafpar.IrafParList('roundtrip', fname).getParObject('x')
     assert par.value == value
     assert par.prompt == r'a\b'
+
+
+@pytest.mark.parametrize('value', [
+    "'abc'", '"abc"', "'OBJECT' == title", "''", "it's", 'a"b', "abc'",
+])
+def test_string_with_quotes(value):
+    """Quotes in the value of a string parameter must be kept"""
+    par = irafpar.makeIrafPar(None, datatype='string', name='x', mode='h')
+    par.set(value)
+    assert par.value == value
+
+
+@pytest.mark.parametrize('text,expected', [
+    ('"m51 B"', 'm51 B'), ('"m51 B" x', '"m51 B" x'), ("'x'", 'x'),
+])
+def test_scan_quoted_string(text, expected):
+    """scan() removes a pair of quotes that encloses the whole field"""
+    stdout = io.StringIO()
+    iraf.clExecute('scan(line)\nprint(line)', Stdin=[text], StdoutAppend=stdout)
+    assert stdout.getvalue() == expected + '\n'
+
+
+@pytest.mark.skipif(not HAS_IRAF, reason='Need IRAF to run')
+def test_hselect_quoted_expr():
+    """An hselect expression starting with a quote must not lose the quote"""
+    assert iraf.hselect('dev$pix', '$I', "'m51  B  600s' == i_title",
+                        Stdout=1) == ['dev$pix']
