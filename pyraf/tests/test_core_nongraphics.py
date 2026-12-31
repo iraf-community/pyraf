@@ -328,3 +328,11 @@ def test_non_ascii_stdin():
     """Non-ASCII input must not be truncated"""
     result = iraf.count('STDIN', Stdin=['caf\u00e9 x'] * 3000, Stdout=1)
     assert result[0].split()[:3] == ['3000', '6000', '24000']
+
+
+@pytest.mark.skipif(not HAS_IRAF, reason='Need IRAF to run')
+def test_non_ascii_foreign_task(tmpdir):
+    fname = tmpdir / 'utf8.txt'
+    fname.write_text('x' + '\u00e9' * 10000 + '\n', encoding='utf-8')
+    iraf.task(DOLLARcattest='$cat $1')
+    assert iraf.cattest(str(fname), Stdout=1) == ['x' + '\u00e9' * 10000]
