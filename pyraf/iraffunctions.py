@@ -1117,11 +1117,19 @@ def isNullFile(s):
         return 0
 
 
+def _anyIndef(*args):
+    """Return true if any argument is the INDEF object
+
+    INDEF compares equal to the string "INDEF", but that is an ordinary
+    string for the string functions."""
+    return any(not isinstance(arg, str) and arg == INDEF for arg in args)
+
+
 def substr(s, first, last):
     """Return sub-string using IRAF 1-based indexing
 
     If first is larger than last, the sub-string is reversed."""
-    if INDEF in (s, first, last):
+    if _anyIndef(s, first, last):
         return INDEF
     # If the first index is zero or negative, always return a zero-length string
     if first <= 0:
@@ -1133,7 +1141,7 @@ def substr(s, first, last):
 
 def strlen(s):
     """Return length of string"""
-    if s == INDEF:
+    if _anyIndef(s):
         return INDEF
     return len(s)
 
@@ -1149,7 +1157,7 @@ def isindef(s):
 def stridx(test, s):
     """Return index of first occurrence of any of the characters in 'test'
     that are in 's' using IRAF 1-based indexing"""
-    if INDEF in (s, test):
+    if _anyIndef(s, test):
         return INDEF
     _pos2 = len(s)
     for _char in test:
@@ -1165,7 +1173,7 @@ def stridx(test, s):
 def strldx(test, s):
     """Return index of last occurrence of any of the characters in 'test'
     that are in 's' using IRAF 1-based indexing"""
-    if INDEF in (s, test):
+    if _anyIndef(s, test):
         return INDEF
     _pos2 = -1
     for _char in test:
@@ -1177,14 +1185,14 @@ def strldx(test, s):
 
 def strlwr(s):
     """Return string converted to lower case"""
-    if s == INDEF:
+    if _anyIndef(s):
         return INDEF
     return s.lower()
 
 
 def strupr(s):
     """Return string converted to upper case"""
-    if s == INDEF:
+    if _anyIndef(s):
         return INDEF
     return s.upper()
 
@@ -1192,7 +1200,7 @@ def strupr(s):
 def strstr(str1, str2):
     """Search for first occurrence of 'str1' in 'str2', returns index
     of the start of 'str1' or zero if not found.  IRAF 1-based indexing"""
-    if INDEF in (str1, str2):
+    if _anyIndef(str1, str2):
         return INDEF
     return str2.find(str1) + 1
 
@@ -1200,7 +1208,7 @@ def strstr(str1, str2):
 def strlstr(str1, str2):
     """Search for last occurrence of 'str1' in 'str2', returns index
     of the start of 'str1' or zero if not found.  IRAF 1-based indexing"""
-    if INDEF in (str1, str2):
+    if _anyIndef(str1, str2):
         return INDEF
     return str2.rfind(str1) + 1
 
@@ -1208,7 +1216,7 @@ def strlstr(str1, str2):
 def trim(str, trimchars=None):
     """Trim any of the chars in 'trimchars' (default = whitesspace) from
     both ends of 'str'."""
-    if INDEF in (str, trimchars):
+    if _anyIndef(str, trimchars):
         return INDEF
     return str.strip(trimchars)
 
@@ -1216,7 +1224,7 @@ def trim(str, trimchars=None):
 def triml(str, trimchars=None):
     """Trim any of the chars in 'trimchars' (default = whitesspace) from
     the left side of 'str'."""
-    if INDEF in (str, trimchars):
+    if _anyIndef(str, trimchars):
         return INDEF
     return str.lstrip(trimchars)
 
@@ -1224,7 +1232,7 @@ def triml(str, trimchars=None):
 def trimr(str, trimchars=None):
     """Trim any of the chars in 'trimchars' (default = whitesspace) from
     the right side of 'str'."""
-    if INDEF in (str, trimchars):
+    if _anyIndef(str, trimchars):
         return INDEF
     return str.rstrip(trimchars)
 

@@ -603,3 +603,11 @@ def test_print_boolean(arg, expected):
 ])
 def test_substr(args, expected):
     assert iraf.substr(*args) == expected
+
+
+def test_string_functions_indef_string():
+    assert iraf.substr('INDEF', 1, 3) == 'IND'
+    assert iraf.strlen('INDEF') == 5
+    assert iraf.stridx('D', 'INDEF') == 3
+    assert iraf.strlwr('INDEF') == 'indef'
+    assert str(iraf.strlen(iraf.INDEF)) == 'INDEF'
