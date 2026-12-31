@@ -2011,6 +2011,20 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
         else:
             self.default(node)
 
+    def n_power(self, node):
+        # "**" is left associative in the CL, but right associative in Python
+        if node[0].type == "power":
+            cf = _funcName(node.requireType, node.exprType)
+            self.write((cf or "") + "((")
+            self.preorder(node[0])
+            self.write(")")
+            for subnode in node[1:]:
+                self.preorder(subnode)
+            self.write(")")
+            self.prune()
+        else:
+            self.default(node)
+
     # ------------------------------
     # block indentation control
     # ------------------------------

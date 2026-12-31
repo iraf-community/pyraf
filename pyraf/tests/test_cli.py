@@ -597,3 +597,14 @@ def test_integer_division(stmt, expected, ecl_flag):
         assert stdout.getvalue().strip() == expected
 
 
+@pytest.mark.parametrize('arg,expected', [
+    ('2**3**2', '64'),
+    ('2**(3**2)', '512'),
+    ('-2**2', '-4'),
+])
+def test_power_associativity(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
