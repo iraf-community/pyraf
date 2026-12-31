@@ -904,7 +904,7 @@ _rfuncDict = {
         'float': None,
         'string': 'int',
         'bool': None,
-        'unknown': 'int',
+        'unknown': 'iraf.integer',
         'indef': None
     },
     'float': {
@@ -912,7 +912,7 @@ _rfuncDict = {
         'float': None,
         'string': 'float',
         'bool': 'float',
-        'unknown': 'float',
+        'unknown': 'iraf.real',
         'indef': None
     },
     'string': {

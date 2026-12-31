@@ -660,3 +660,22 @@ def test_indef_division(stmt, expected):
     assert 2 // iraf.INDEF == iraf.INDEF
 
 
+@pytest.mark.parametrize('stmt,expected', [
+    ('x = INDEF; x = max(1., x); print(x)', 'INDEF'),
+    ('x = INDEF; i = nint(x); print(i)', 'INDEF'),
+])
+def test_indef_assignment(stmt, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(stmt, StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+def test_indef_task_param_assignment(tmpdir):
+    fname = tmpdir / 'indeftest.cl'
+    fname.write('procedure indeftest ()\nreal lower = INDEF\nbegin\nend\n')
+    iraf.task(indeftest=str(fname))
+    stdout = io.StringIO()
+    iraf.clExecute('x = indeftest.lower; print(x)', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == 'INDEF'
+
+
