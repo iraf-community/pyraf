@@ -645,3 +645,18 @@ def test_indef_comparisons(stmt, expected):
     assert stdout.getvalue().strip() == expected
 
 
+@pytest.mark.parametrize('stmt,expected', [
+    ('x = INDEF; x = x / 2.; print(x)', 'INDEF'),
+    ('x = INDEF; x = 2. / x; print(x)', 'INDEF'),
+    ('i = INDEF; i = i / 2; print(i)', 'INDEF'),
+])
+def test_indef_division(stmt, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(stmt, StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+    assert iraf.INDEF / 2. == iraf.INDEF
+    assert 2. / iraf.INDEF == iraf.INDEF
+    assert iraf.INDEF // 2 == iraf.INDEF
+    assert 2 // iraf.INDEF == iraf.INDEF
+
+
