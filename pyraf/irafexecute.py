@@ -916,6 +916,9 @@ class IrafProcess:
                         line = self.stdin.buffer.read(nchars)
                     else:
                         line = self.stdin.read(nchars)
+                if isinstance(line, str):
+                    # the task counts bytes, not characters
+                    line = line.encode()
                 self.xferline = line
             # Send two messages, the first with the number of characters
             # in the line and the second with the line itself.
@@ -928,7 +931,7 @@ class IrafProcess:
                     # short line
                     self.writeString(str(len(line)))
                     self.writeString(line)
-                    self.xferline = ''
+                    self.xferline = b''
                 else:
                     # long line
                     self.writeString(str(nchars))
@@ -937,7 +940,7 @@ class IrafProcess:
             else:
                 self.writeString(str(len(line)))
                 self.writeString(line)
-                self.xferline = ''
+                self.xferline = b''
         else:
             raise IrafProcessError(f"xfer request for unknown channel {chan:d}")
 

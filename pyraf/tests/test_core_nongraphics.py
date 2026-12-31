@@ -321,3 +321,10 @@ def test_non_ascii_stdout_split(tmpdir):
     fname = tmpdir / 'utf8.txt'
     fname.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     assert iraf.type(str(fname), Stdout=1) == lines
+
+
+@pytest.mark.skipif(not HAS_IRAF, reason='Need IRAF to run')
+def test_non_ascii_stdin():
+    """Non-ASCII input must not be truncated"""
+    result = iraf.count('STDIN', Stdin=['caf\u00e9 x'] * 3000, Stdout=1)
+    assert result[0].split()[:3] == ['3000', '6000', '24000']
