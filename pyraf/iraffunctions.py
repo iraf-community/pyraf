@@ -1118,12 +1118,16 @@ def isNullFile(s):
 
 
 def substr(s, first, last):
-    """Return sub-string using IRAF 1-based indexing"""
-    if s == INDEF:
+    """Return sub-string using IRAF 1-based indexing
+
+    If first is larger than last, the sub-string is reversed."""
+    if INDEF in (s, first, last):
         return INDEF
-    # If the first index is zero, always return a zero-length string
-    if first == 0:
+    # If the first index is zero or negative, always return a zero-length string
+    if first <= 0:
         return ''
+    if first > last:
+        return s[max(last, 1) - 1:first][::-1]
     return s[first - 1:last]
 
 

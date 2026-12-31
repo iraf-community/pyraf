@@ -591,3 +591,15 @@ def test_print_boolean(arg, expected):
     stdout = io.StringIO()
     iraf.clExecute(f'print ({arg})\n= {arg}', StdoutAppend=stdout)
     assert stdout.getvalue() == f'{expected}\n' * 2
+
+
+@pytest.mark.parametrize('args,expected', [
+    (('abcdefg', 2, 4), 'bcd'),
+    (('abcdefg', 4, 2), 'dcb'),  # example from "help strings"
+    (('abcdefg', 1, -2), 'a'),
+    (('abcdefg', 2, 99), 'bcdefg'),
+    (('abcdefg', 0, 3), ''),
+    (('abcdefg', -1, 2), ''),
+])
+def test_substr(args, expected):
+    assert iraf.substr(*args) == expected
