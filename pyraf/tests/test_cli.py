@@ -543,3 +543,11 @@ def test_real_parameter_str_precision():
     stdout = io.StringIO()
     iraf.print_real(1000000000000000.0, Stdout=stdout)
     assert stdout.getvalue() == "1e+15\n"
+
+
+@pytest.mark.parametrize('word', ['a+b', 'img[1:10,1:10]', 'm51(2', 'a.b*'])
+def test_scan_struct_special_chars(word):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print("{word} some text") | scan(s1, line)\n'
+                   'print(s1); print(line)', StdoutAppend=stdout)
+    assert stdout.getvalue() == f'{word}\nsome text\n'

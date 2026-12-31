@@ -1952,7 +1952,7 @@ def fscan(theLocals, line, *namelist, **kw):
                 # construct a regular expression that matches the line so far
                 pat = [r'\s*'] * (2 * i)
                 for j in range(i):
-                    pat[2 * j + 1] = f[j]
+                    pat[2 * j + 1] = _re.escape(f[j])
                 # a single following whitespace character also gets removed
                 # (don't blame me, this is how IRAF does it!)
                 pat.append(r'\s')
