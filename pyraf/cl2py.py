@@ -1996,13 +1996,22 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
                 self.prune()
 
     def n_term(self, node):
-        if pyrafglobals._use_ecl and node[1] in ['/', '%']:
-            kind = {"/": "divide", "%": "modulo"}[node[1]]
-            self.write(f"taskObj._ecl_safe_{kind}(")
+        if node[1] == '%' or (pyrafglobals._use_ecl and node[1] == '/'):
+            if pyrafglobals._use_ecl:
+                kind = {"/": "divide", "%": "modulo"}[node[1]]
+                func = f"taskObj._ecl_safe_{kind}("
+            else:
+                func = "iraf.mod("
+            cf = _funcName(node.requireType, node.exprType)
+            if cf:
+                self.write(cf + "(")
+            self.write(func)
             self.preorder(node[0])
             self.write(",")
             self.preorder(node[2])
             self.write(")")
+            if cf:
+                self.write(")")
             self.prune()
         else:
             self.default(node)

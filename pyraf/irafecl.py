@@ -346,7 +346,7 @@ class EclBase:
                 return self.DOLLARerr_dzvalue
             else:
                 iraf.error(1, "modulo by zero", self._name, suppress=False)
-        return a % b
+        return iraf.mod(a, b)
 
 
 class SimpleTraceback(EclBase):

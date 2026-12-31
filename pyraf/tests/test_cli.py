@@ -558,3 +558,19 @@ def test_compound_assignment(stmt, expected, ecl_flag):
         iraf.clExecute(stmt, StdoutAppend=stdout)
         assert stdout.getvalue().strip() == expected
 
+
+@pytest.mark.parametrize('arg,expected', [
+    ('mod(-5,3)', '-2'),
+    ('mod(5,-3)', '2'),
+    ('mod(-5.5,3)', '-2.5'),
+    ('-7%3', '-1'),
+    ('-7%2', '-1'),
+])
+@pytest.mark.parametrize('ecl_flag', [False, True])
+def test_negative_modulo(arg, expected, ecl_flag):
+    with use_ecl(ecl_flag):
+        stdout = io.StringIO()
+        iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+        assert stdout.getvalue().strip() == expected
+
+
