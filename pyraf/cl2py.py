@@ -1802,7 +1802,7 @@ class Tree2Python(GenericASTTraversal, ErrorTracker):
         last = value[-1].lower()
         if last == 'b':
             # octal
-            self.write('0' + value[:-1], node.requireType, node.exprType)
+            self.write('0o' + value[:-1], node.requireType, node.exprType)
         elif last == 'x':
             # hexadecimal
             self.write('0x' + value[:-1], node.requireType, node.exprType)

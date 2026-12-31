@@ -618,3 +618,19 @@ def test_power_negative_exponent(arg, expected):
     assert stdout.getvalue().strip() == expected
 
 
+@pytest.mark.parametrize('arg,expected', [
+    ('17b', '15'), ('017b', '15'), ('0ffx', '255'), ('007', '7'),
+])
+def test_radix_constants(arg, expected):
+    stdout = io.StringIO()
+    iraf.clExecute(f'print ({arg})', StdoutAppend=stdout)
+    assert stdout.getvalue().strip() == expected
+
+
+def test_octal_default(tmpdir):
+    fname = tmpdir / 'octtest.cl'
+    fname.write('procedure octtest ()\nint i = 17b\nbegin\nprint (i)\nend\n')
+    iraf.task(octtest=str(fname))
+    assert iraf.octtest(Stdout=1) == ['15']
+
+
